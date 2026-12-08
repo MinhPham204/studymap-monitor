@@ -99,4 +99,4 @@ The repository currently has no test source files. `./mvnw.cmd test` runs Maven'
 
 [notify-studymap.yml](.github/workflows/notify-studymap.yml) sends `spring-boot-admin-server-main-updated` after pushes to `main` or manual dispatch when `STUDYMAP_DISPATCH_TOKEN` is configured. Missing credentials warn and skip sending.
 
-StudyMap's published updater tracks this repository's `main` and updates its submodule pointer on StudyMap's default branch. It supports scheduled checks every 15 minutes and manual runs. [Spring Boot Admin main](https://github.com/MinhPham204/spring-boot-admin-server/tree/main) opens the branch directly.
+StudyMap's published updater tracks this repository's `main` and updates its submodule pointer on StudyMap's default branch. It supports scheduled checks every 15 minutes and manual runs. [Spring Boot Admin main](https://github.com/MinhPham204/studymap-monitor/tree/main) opens the branch directly.

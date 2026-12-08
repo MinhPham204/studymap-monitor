@@ -121,3 +121,8 @@ upload/
 **/*.pem
 **/coverage/
 .gitnexus
+
+# Local environment files (examples are tracked)
+.env
+.env.*
+!.env.example
