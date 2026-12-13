@@ -1,52 +1,37 @@
-# Spring Boot Admin Server
+# studymap-monitor
 
-MeMap's dashboard for applications registered through Spring Boot Admin clients. HTTP port: **8095**, root context. Current manifests use **Java 21**, **Spring Boot 3.5.4**, and **Spring Boot Admin 3.4.4**.
+Monitoring dashboard of [StudyMap](https://github.com/MinhPham204/studymap-platform), a learning platform built around visual roadmaps. It is a small [Spring Boot Admin](https://github.com/codecentric/spring-boot-admin) server that shows the health and runtime details of the Java services.
 
-This README was checked against workspace source on 2026-10-22.
+**Stack:** Java 21 · Spring Boot 3.5.4 · Spring Boot Admin 3.4.4
 
-## What the current service provides
+## What it shows
 
-The main class enables Spring Boot Admin. [application.yml](src/main/resources/application.yml) configures port 8095, application name `spring-boot-admin-server`, and DEBUG logging for `de.codecentric.boot.admin`.
+Six services register themselves here at startup: [profile](https://github.com/MinhPham204/studymap-profile), [roadmap](https://github.com/MinhPham204/studymap-roadmap), [AI](https://github.com/MinhPham204/studymap-ai), [notification](https://github.com/MinhPham204/studymap-notification), [payment](https://github.com/MinhPham204/studymap-payment) and [storage](https://github.com/MinhPham204/studymap-storage).
 
-[SecurityConfig.java](src/main/java/com/memap/adminserver/config/SecurityConfig.java) permits all requests and disables CSRF. There is no configured login, Keycloak integration, application database, discovery server, persistence backend, or alerting integration in this repository.
+For each one the dashboard shows its health and whatever Actuator endpoints the service exposes, such as metrics. The gateway, the collaboration server and the frontends are not registered.
 
-The dashboard displays health and the Actuator capabilities actually exposed by each registered client. Metrics, logger controls, environment views, heap/thread dumps, request history, or scheduled-task views depend on client dependencies, endpoint exposure, and access permissions. This repository does not enable those endpoints on clients or implement its own HTTP tracing/task management.
-
-The server does not automatically register every process in StudyMap. In particular, frontends and Hocuspocus are not Spring Boot Admin clients. Gateway currently has no Admin client dependency/configuration, so it is not automatically registered either.
+> The dashboard has no login. Use it on a local or private network only.
 
 ## Run
 
-With Java 21, from this repository directory:
+It needs no database or other service. With Java 21:
 
-```powershell
-./mvnw.cmd spring-boot:run
-./mvnw.cmd package -DskipTests
+```bash
+./mvnw spring-boot:run   # ./mvnw.cmd on Windows
 ```
 
-On Unix use `./mvnw`. No PostgreSQL, MongoDB, Redis, or Keycloak instance is required for this server itself.
+Or with Docker:
 
-Open [the dashboard](http://localhost:8095).
-
-From the **StudyMap root**:
-
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build spring-boot-admin-server
+```bash
+docker build -t studymap-monitor .
+docker run --rm -p 8095:8095 studymap-monitor
 ```
 
-For an independent container, from this repository directory:
+Open http://localhost:8095. In the [platform](https://github.com/MinhPham204/studymap-platform) stack it starts as the `spring-boot-admin-server` Compose service.
 
-```powershell
-docker build -t spring-boot-admin-server .
-docker run --rm -p 8095:8095 spring-boot-admin-server
-```
+## Register a service
 
-The Dockerfile builds with Maven/JDK 21 and skips tests. An independent container must also share connectivity with its clients for monitoring. No standalone Compose file is provided here.
-
-## Client registration and network addresses
-
-MeMap's Profile, Roadmap, AI, Notification, Payment, and Storage services contain Admin client settings. In the root Compose network, their registration URL is `http://spring-boot-admin-server:8095`.
-
-The client requires the Admin client dependency (with an explicit compatible version if not managed by the client's dependency management):
+Add the client dependency:
 
 ```xml
 <dependency>
@@ -56,47 +41,25 @@ The client requires the Admin client dependency (with an explicit compatible ver
 </dependency>
 ```
 
-Example for a host-run Profile service:
+Then set both addresses:
 
 ```yaml
 spring:
   boot:
     admin:
       client:
-        url: http://localhost:8095
+        url: http://localhost:8095                      # reachable from the service
         instance:
-          service-url: http://localhost:8082/profile
+          service-url: http://localhost:8082/profile    # reachable from this server
 ```
 
-`client.url` must be reachable **from the client**. The advertised service/management URL must be reachable **from the Admin server**. A container's `localhost` refers to that container, not another service or the host.
+Between containers, use Compose service names instead of `localhost`.
 
-For container-to-container monitoring, use URLs such as `http://profile-service:8082/profile`. StudyMap sets each backend's `SPRING_BOOT_ADMIN_URL` and service-specific advertised URL. When mixing host and container services, configure an address the monitoring server can actually reach.
-
-The Admin server's own YAML does not import a `.env` file. Spring settings can be overridden through process environment, such as `SERVER_PORT`, or normal Spring configuration.
-
-## Monitoring routes and checks
-
-- `/` serves the Admin UI.
-- `/instances` and `/applications` are framework-managed registration/listing resources.
-- StudyMap's Compose health check requests `/actuator/health`. The Actuator starter is supplied transitively by the Admin server dependency; this repository does not add a custom endpoint exposure list. [Health](http://localhost:8095/actuator/health) and the dashboard check different aspects of availability.
-
-For an empty/offline dashboard, check client registration logs, the registration URL, advertised service/management URLs, networking, and the client's exposed Actuator endpoints. Restarted registration behavior is not evidence of a persistent registry; no external registry store is configured here.
-
-## Tests and source layout
+## Project structure
 
 ```text
 src/main/java/com/memap/adminserver/
 ├── SpringBootAdminServerApplication.java
 └── config/SecurityConfig.java
-src/main/resources/application.yml
-Dockerfile
-pom.xml
+src/main/resources/application.yml   # Port 8095
 ```
-
-The repository currently has no test source files. `./mvnw.cmd test` runs Maven's test phase but does not demonstrate behavioral coverage when there are no tests. Do not infer client endpoint support from the features generally offered by Spring Boot Admin.
-
-## StudyMap automation
-
-[notify-studymap.yml](.github/workflows/notify-studymap.yml) sends `spring-boot-admin-server-main-updated` after pushes to `main` or manual dispatch when `STUDYMAP_DISPATCH_TOKEN` is configured. Missing credentials warn and skip sending.
-
-StudyMap's published updater tracks this repository's `main` and updates its submodule pointer on StudyMap's default branch. It supports scheduled checks every 15 minutes and manual runs. [Spring Boot Admin main](https://github.com/MinhPham204/studymap-monitor/tree/main) opens the branch directly.
